@@ -1,6 +1,7 @@
 import { Events } from "discord.js";
 import { logger, startupLog } from "../utils/logger.js";
 import { registerGuildCommands } from "../handlers/loaders/commandLoader.js";
+import { logDeployment } from "../services/depot/deployLogService.js";
 import { applySavedPresence } from "../services/botStatusService.js";
 import config from "../config/application.js";
 import { reconcileReactionRoleMessages } from "../services/reactionRoleService.js";
@@ -17,6 +18,7 @@ export default {
       client.user.setPresence(config.bot.presence);
       await applySavedPresence(client).catch(err => logger.warn('Could not apply saved bot status:', err));
       await registerGuildCommands(client);
+      logDeployment(client, 'online', { commandCount: client.commands.size });
 
       startupLog(`Ready! Logged in as ${client.user.tag}`);
       startupLog(`Serving ${client.guilds.cache.size} guild(s)`);
