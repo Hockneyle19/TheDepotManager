@@ -10,12 +10,12 @@ export default {
         .setDescription("Change the bot's status text, e.g. \"Have you seen xyz\" (server owner only)")
         .setDMPermission(false)
         .addStringOption(o => o.setName('text').setDescription('The status to show under the bot name').setMaxLength(128))
-        .addStringOption(o => o.setName('type').setDescription('How the status is shown (default: custom text)')
+        .addStringOption(o => o.setName('type').setDescription('How the status is shown (keeps the current one if left out)')
             .addChoices(
                 { name: 'Custom text', value: 'custom' }, { name: 'Playing', value: 'playing' },
                 { name: 'Watching', value: 'watching' }, { name: 'Listening to', value: 'listening' },
                 { name: 'Competing in', value: 'competing' }))
-        .addStringOption(o => o.setName('state').setDescription('Online dot colour (default: online)')
+        .addStringOption(o => o.setName('state').setDescription('Online dot colour (keeps the current one if left out)')
             .addChoices({ name: 'Online', value: 'online' }, { name: 'Idle', value: 'idle' }, { name: 'Do not disturb', value: 'dnd' }))
         .addBooleanOption(o => o.setName('reset').setDescription('Restore the default status')),
 
@@ -27,20 +27,19 @@ export default {
         }
         const text = interaction.options.getString('text')?.trim();
         const reset = interaction.options.getBoolean('reset');
-        if (!reset && !text) {
-            return interaction.reply({ content: 'Give me some `text`, or set `reset` to restore the default.', flags: MessageFlags.Ephemeral });
+        const type = interaction.options.getString('type');
+        const state = interaction.options.getString('state');
+        if (!reset && !text && !state) {
+            return interaction.reply({ content: 'Give me some `text`, a `state`, or set `reset` to restore the default.', flags: MessageFlags.Ephemeral });
         }
         try {
             if (reset) {
                 await resetBotStatus(client);
                 await interaction.reply({ content: 'Status restored to the default.', flags: MessageFlags.Ephemeral });
             } else {
-                await setBotStatus(client, {
-                    text,
-                    type: interaction.options.getString('type') || 'custom',
-                    state: interaction.options.getString('state') || 'online',
-                });
-                await interaction.reply({ content: `Status changed to: **${text}**`, flags: MessageFlags.Ephemeral });
+                await setBotStatus(client, { text, type, state });
+                const parts = [text && `text **${text}**`, state && `dot **${state}**`].filter(Boolean);
+                await interaction.reply({ content: `Status changed: ${parts.join(', ')}.`, flags: MessageFlags.Ephemeral });
             }
             logger.info('Bot status changed', { userId: user.id, reset: !!reset });
         } catch (error) {
