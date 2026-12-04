@@ -1,3 +1,4 @@
+import { logCommandExecution } from '../services/depot/commandLogService.js';
 import { Events, MessageFlags } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { getGuildConfig } from '../services/config/guildConfig.js';
@@ -59,6 +60,7 @@ export default {
         ResponseCoordinator.attach(interaction);
 
         if (interaction.isChatInputCommand()) {
+          let commandLogStart = null;
           try {
             logger.info(`Command executed: /${interaction.commandName} by ${interaction.user.tag}`, {
               event: 'interaction.command.received',
@@ -157,11 +159,16 @@ export default {
               guildConfig,
             });
             if (!permissionAllowed) {
+              logCommandExecution(interaction, 'blocked');
               return;
             }
 
+            const commandStartedAt = Date.now();
+            commandLogStart = commandStartedAt;
             await command.execute(interaction, guildConfig, client);
+            logCommandExecution(interaction, 'success', { startedAt: commandStartedAt });
           } catch (error) {
+            if (commandLogStart) logCommandExecution(interaction, 'failed', { error, startedAt: commandLogStart });
             await handleInteractionError(interaction, error, withTraceContext({
               type: 'command',
               commandName: interaction.commandName,
