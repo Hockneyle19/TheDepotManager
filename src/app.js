@@ -1,4 +1,5 @@
-﻿import 'dotenv/config';
+﻿import { logDeployment } from './services/depot/deployLogService.js';
+import 'dotenv/config';
 import { Client, Collection, GatewayIntentBits } from 'discord.js';
 import { REST } from '@discordjs/rest';
 import express from 'express';
@@ -337,7 +338,10 @@ class TitanBot extends Client {
     logger.info(`${'='.repeat(60)}`);
 
     try {
-      
+      if (this.isReady()) {
+        await logDeployment(this, 'shutdown', { reason, timeoutMs: 2000 });
+      }
+
       logger.info('Stopping cron jobs...');
       cron.getTasks().forEach(task => task.stop());
       logger.info('✅ Cron jobs stopped');
