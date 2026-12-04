@@ -3,6 +3,11 @@ import config from '../config/application.js';
 import { resetBotStatus } from './botStatusService.js';
 import { logger } from '../utils/logger.js';
 
+// Timings (ms). Presence updates are limited by Discord to 5 per 20s, so keep PENDING_STEP >= 1000.
+const PENDING_STEP = 1000;   // between the three "Restart pending" updates
+const OFFLINE_PAUSE = 1500;  // time spent offline before logging back in
+const BACK_HOLD = 4000;      // how long "I am back" shows before the default status
+
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let restarting = false;
 export const isRestarting = () => restarting;
@@ -32,11 +37,11 @@ export async function restartBot(client, { onBack = async () => {} } = {}) {
     try {
         for (let i = 3; i >= 1; i--) {
             client.user.setPresence(custom(`Restart pending (${i})`, 'idle'));
-            await sleep(3000);
+            await sleep(PENDING_STEP);
         }
         clearTemporaryCache(client);
         await client.destroy(); // goes offline
-        await sleep(5000);
+        await sleep(OFFLINE_PAUSE);
 
         const ready = new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('Timed out waiting for Discord')), 60000);
@@ -47,7 +52,7 @@ export async function restartBot(client, { onBack = async () => {} } = {}) {
 
         client.user.setPresence(custom('I am back'));
         await onBack().catch(() => {});
-        await sleep(10000);
+        await sleep(BACK_HOLD);
         await resetBotStatus(client); // default: "Managing the depot"
         logger.info('Bot restart complete');
         return true;
