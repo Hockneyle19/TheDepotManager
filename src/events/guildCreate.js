@@ -1,5 +1,6 @@
 import { Events } from 'discord.js';
 import { logger } from '../utils/logger.js';
+import { registerGuildCommands } from '../handlers/loaders/commandLoader.js';
 import { getGuildConfig, setGuildConfig } from '../services/config/guildConfig.js';
 
 export default {
@@ -12,6 +13,8 @@ export default {
         guildName: guild.name,
         memberCount: guild.memberCount,
       });
+
+      await registerGuildCommands(client, guild.id);
 
       const config = await getGuildConfig(client, guild.id);
       await setGuildConfig(client, guild.id, config);

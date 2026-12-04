@@ -139,6 +139,12 @@ function collectCommandPayloads(client) {
             continue;
         }
 
+        // Guild-scoped commands are registered per guild (see registerGuildCommands) so they
+        // do not use up Discord's 100 global command slots.
+        if (command.guildScoped) {
+            continue;
+        }
+
         registeredNames.add(commandName);
         const commandJson = command.data.toJSON();
         commands.push(commandJson);
@@ -296,5 +302,28 @@ export async function reloadCommand(client, commandName) {
     } catch (error) {
         logger.error(`Error reloading command "${commandName}":`, error);
         return { success: false, message: `Error reloading command: ${error.message}` };
+    }
+}
+
+export async function registerGuildCommands(client, guildId = null) {
+    const clientId = client.application?.id || client.user?.id;
+    if (!clientId || !client.rest) return;
+
+    const payloads = [];
+    for (const command of client.commands.values()) {
+        if (command.guildScoped && command.data && typeof command.data.toJSON === 'function') {
+            payloads.push(command.data.toJSON());
+        }
+    }
+    if (payloads.length === 0) return;
+
+    const guildIds = guildId ? [guildId] : [...client.guilds.cache.keys()];
+    for (const id of guildIds) {
+        try {
+            await client.rest.put(`/applications/${clientId}/guilds/${id}/commands`, { body: payloads });
+            logger.info(`Registered ${payloads.length} guild command(s) in guild ${id}`);
+        } catch (error) {
+            logger.error(`Error registering guild commands in guild ${id}:`, error);
+        }
     }
 }
