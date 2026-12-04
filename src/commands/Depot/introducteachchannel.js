@@ -3,6 +3,7 @@ import { introduceEachChannel } from '../../services/depot/introService.js';
 import { logger } from '../../utils/logger.js';
 
 export default {
+    guildScoped: true,
     data: new SlashCommandBuilder()
         .setName('introducteachchannel')
         .setDescription('Post and pin a short guide message in each depot channel (server owner only)')
