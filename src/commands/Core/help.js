@@ -128,7 +128,14 @@ export async function createInitialHelpMenu(client) {
         options,
     );
 
+    const menuButton = new ButtonBuilder()
+        .setCustomId("menu:open:main:any")
+        .setLabel("Open Menu")
+        .setEmoji("🚌")
+        .setStyle(ButtonStyle.Primary);
+
     const buttonRow = new ActionRowBuilder().addComponents([
+        menuButton,
         bugReportButton,
         supportButton,
     ]);
