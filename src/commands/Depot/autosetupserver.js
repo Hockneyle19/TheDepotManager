@@ -4,7 +4,7 @@ import { logger } from '../../utils/logger.js';
 
 export default {
     data: new SlashCommandBuilder()
-        .setName('setup')
+        .setName('autosetupserver')
         .setDescription('Build the whole Depot server: roles, channels, permissions and panels (server owner only)')
         .setDMPermission(false),
 
@@ -13,7 +13,7 @@ export default {
         const configuredOwner = process.env.DEPOT_OWNER_ID?.trim();
         const allowed = guild && user.id === guild.ownerId && (!configuredOwner || configuredOwner === user.id);
         if (!allowed) {
-            const payload = { content: 'Only the server owner can use `/setup`.', flags: MessageFlags.Ephemeral };
+            const payload = { content: 'Only the server owner can use `/autosetupserver`.', flags: MessageFlags.Ephemeral };
             return interaction.deferred || interaction.replied ? interaction.editReply(payload) : interaction.reply(payload);
         }
         if (!interaction.deferred && !interaction.replied) await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -33,9 +33,9 @@ export default {
             if (s.warnings.length) embed.addFields({ name: 'Needs attention', value: s.warnings.join('\n').slice(0, 1000) });
             embed.addFields({ name: 'Next step', value: 'Server Settings > Roles: keep my role above the member, interest, subscriber and special roles, and below the staff roles. Existing roles and channels were never edited or deleted.' });
             await interaction.editReply({ content: null, embeds: [embed] });
-            logger.info('Depot /setup completed', { guildId: guild.id, userId: user.id, rolesCreated: s.rolesCreated, channelsCreated: s.channelsCreated });
+            logger.info('Depot /autosetupserver completed', { guildId: guild.id, userId: user.id, rolesCreated: s.rolesCreated, channelsCreated: s.channelsCreated });
         } catch (error) {
-            logger.error('Depot /setup failed', { guildId: guild.id, error: error.message });
+            logger.error('Depot /autosetupserver failed', { guildId: guild.id, error: error.message });
             await interaction.editReply({ content: `❌ Setup stopped: ${error.message}` }).catch(() => {});
         }
     },
