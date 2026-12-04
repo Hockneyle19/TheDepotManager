@@ -7,7 +7,7 @@ import {
 import { CHANNEL_LAYOUT } from './channelLayout.js';
 
 const cfgKey = (guildId) => `depot:${guildId}:config`;
-const REASON = 'The Depot Manager /autosetupserver';
+const REASON = 'The Depot Manager /introducteachchannel';
 const MANAGEMENT_ASSIGN_KEYS = ['owner', 'deputy', 'supervisor', 'assistant', 'operations', 'community'];
 const STAFF_KEYS = ['owner', 'deputy', 'supervisor', 'assistant', 'operations', 'community',
     'senior_conductor', 'conductor', 'trainee', 'head_broadcasting'];
@@ -41,7 +41,7 @@ export async function runSetup(guild, client, { ownerUserId, progress = async ()
     const me = guild.members.me || await guild.members.fetchMe();
     for (const perm of [P.ManageRoles, P.ManageChannels]) {
         if (!me.permissions.has(perm)) {
-            throw new Error('I need the **Manage Roles** and **Manage Channels** permissions. Re-invite or edit my role, then run `/autosetupserver` again.');
+            throw new Error('I need the **Manage Roles** and **Manage Channels** permissions. Re-invite or edit my role, then run `/introducteachchannel` again.');
         }
     }
     const cfg = await getDepotConfig(client, guild.id);
@@ -94,7 +94,7 @@ export async function runSetup(guild, client, { ownerUserId, progress = async ()
             await guild.roles.setPositions(entries.map(({ role, position }) => ({ role, position })));
             for (const e of entries) cfg.roles[e.key].positioned = true;
         }
-        if (skipped) stats.warnings.push(`${skipped} role(s) could not be placed because my role is too low. Drag my role to the top of the role list, then run \`/autosetupserver\` again.`);
+        if (skipped) stats.warnings.push(`${skipped} role(s) could not be placed because my role is too low. Drag my role to the top of the role list, then run \`/introducteachchannel\` again.`);
     } catch (err) {
         logger.error('Depot setup: positioning failed', { error: err.message });
         stats.warnings.push(`Could not order roles: ${err.message}`);
@@ -117,7 +117,7 @@ export async function runSetup(guild, client, { ownerUserId, progress = async ()
                 if (!role) continue;
                 if (owner.roles.cache.has(role.id)) { stats.assigned.push(role.name); continue; }
                 if (role.position >= me.roles.highest.position) {
-                    stats.warnings.push(`Could not give you **${role.name}**: it is above my role. Move my role higher and run \`/autosetupserver\` again.`);
+                    stats.warnings.push(`Could not give you **${role.name}**: it is above my role. Move my role higher and run \`/introducteachchannel\` again.`);
                     continue;
                 }
                 await owner.roles.add(role, REASON);
@@ -307,7 +307,7 @@ async function selfAdd(member, cfg, key, reason) {
 export async function verifyMember(member) {
     const cfg = await getDepotConfig(member.client, member.guild.id);
     const passenger = roleFor(member.guild, cfg, 'passenger');
-    if (!passenger) return { ok: false, message: 'The depot has not been set up yet. Ask staff to run `/autosetupserver`.' };
+    if (!passenger) return { ok: false, message: 'The depot has not been set up yet. Ask staff to run `/introducteachchannel`.' };
     if (member.roles.cache.has(passenger.id)) return { ok: false, message: 'You are already verified.' };
     await selfAdd(member, cfg, 'passenger', 'Depot: verified');
     const hasSub = SUBSCRIBER_KEYS.some(k => { const r = roleFor(member.guild, cfg, k); return r && member.roles.cache.has(r.id); });
@@ -342,7 +342,7 @@ export async function requestRole(member, key) {
     if (prev && Date.now() - prev < 24 * 3600 * 1000) return { ok: false, message: 'You already have a pending request for that role.' };
     const entry = cfg.channels?.['staff-chat'];
     const channel = entry && member.guild.channels.cache.get(entry.id);
-    if (!channel) return { ok: false, message: 'Staff review channel is missing. Ask staff to run `/autosetupserver`.' };
+    if (!channel) return { ok: false, message: 'Staff review channel is missing. Ask staff to run `/introducteachchannel`.' };
     const isSub = key.endsWith('_sub');
     const embed = new EmbedBuilder().setColor('#E67E22').setTitle(isSub ? '📺 Subscriber verification request' : '⭐ Special role request')
         .setDescription(`${member} requested **${BY_KEY[key].name}**.`)
