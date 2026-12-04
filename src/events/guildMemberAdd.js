@@ -100,6 +100,13 @@ export default {
             }
         }
         
+        try {
+            const { handleJoin } = await import('../services/depot/depotService.js');
+            await handleJoin(member);
+        } catch (error) {
+            logger.warn('Depot join handling failed:', error);
+        }
+
         if (config?.verification?.enabled || config?.verification?.autoVerify?.enabled) {
             await handleVerification(member, guild, config.verification, member.client);
         }
