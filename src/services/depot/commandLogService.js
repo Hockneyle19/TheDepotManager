@@ -1,7 +1,9 @@
-import { ChannelType, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
+import { EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 
-const LOG_CHANNEL_NAME = 'bot-logs';
+// All bot logs go to this channel. Override with the BOT_LOG_CHANNEL_ID variable if it ever changes.
+const DEFAULT_LOG_CHANNEL_ID = '1578537498093686813';
+const logChannelId = () => process.env.BOT_LOG_CHANNEL_ID?.trim() || DEFAULT_LOG_CHANNEL_ID;
 const COLORS = { success: '#2ECC71', failed: '#E74C3C', blocked: '#E67E22' };
 const LABELS = { success: 'Success', failed: 'Failed', blocked: 'Blocked (no permission)' };
 
@@ -18,15 +20,15 @@ function optionNames(interaction) {
 }
 
 /**
- * Posts an embed to #bot-logs describing a command that was executed.
+ * Posts an embed to the bot logs channel describing a command that was executed.
  * Never throws and is not awaited by callers, so it cannot slow down or break a command.
  */
 export async function logCommandExecution(interaction, outcome, { error = null, startedAt = null } = {}) {
     try {
         const guild = interaction.guild;
         if (!guild) return;
-        const channel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === LOG_CHANNEL_NAME);
-        if (!channel) return;
+        const channel = guild.channels.cache.get(logChannelId()) || await guild.channels.fetch(logChannelId()).catch(() => null);
+        if (!channel?.isTextBased?.()) return;
         const me = guild.members.me;
         if (me && !channel.permissionsFor(me)?.has([P.ViewChannel, P.SendMessages, P.EmbedLinks])) return;
 
@@ -47,6 +49,6 @@ export async function logCommandExecution(interaction, outcome, { error = null, 
 
         await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
     } catch (err) {
-        logger.debug('Command log to #bot-logs failed', { error: err.message });
+        logger.debug('Command log failed', { error: err.message });
     }
 }
